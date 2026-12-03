@@ -6,11 +6,15 @@ let canvas;
 // the three language choices that appear in the csv
 let choices = ["english", "spanish", "both"];
 
+// false = intro screen, true = game
+let started = false;
+
 
 async function setup() {
   canvas = createCanvas(windowWidth, windowHeight);
   canvas.position(0, 0);
   canvas.style("z-index", "-1");
+  textFont("Helvetica"); // style: cleaner font
 
   table = await loadTable("data.csv", ",", "header");
 
@@ -25,8 +29,26 @@ async function setup() {
     entries.push(new AppEntry(name, language, minutes, logo, i));
   }
 
+ 
 
   placeEntries();
+
+  // hide the buttons until the game starts
+  let allButtons = selectAll("button");
+  for (let i = 0; i < allButtons.length; i++) {
+    allButtons[i].hide();
+  }
+}
+
+// click anywhere on the intro screen to start the game
+function mousePressed() {
+  if (started == false) {
+    started = true;
+    let allButtons = selectAll("button");
+    for (let i = 0; i < allButtons.length; i++) {
+      allButtons[i].show();
+    }
+  }
 }
 
 // spread every entry evenly across the page
@@ -43,9 +65,34 @@ function windowResized() {
 }
 
 function draw() {
-  background(245);
+  // intro screen
+  if (started == false) {
+    background(230, 238, 250);
+    noStroke();
+    fill(30, 45, 80);
+    textAlign(CENTER);
+    textStyle(BOLD);
+    textSize(40);
+    text("Two Languages, One Phone", width / 2, 120);
+    textStyle(NORMAL);
+    textSize(20);
+    textLeading(30);
+    text("I am bilingual in my everyday life. I come from El Salvador and Spanish is my first language, but I have been in an American school since I was 3 years old. I have been speaking English ever since, so both languages are part of my everyday life, even on my phone. Can you guess which language I use in each app?", width / 2 - 300, 180, 600);
+
+    // style: "click to begin" inside a rounded pill
+    fill(74, 111, 165);
+    rect(width / 2 - 90, 445, 180, 50, 25);
+    fill(255);
+    textSize(22);
+    text("click to begin", width / 2, 478);
+    return;
+  }
+
+  background(230, 238, 250);
   textAlign(CENTER);
   textSize(14);
+
+
 
   for (let i = 0; i < entries.length; i++) {
     entries[i].display();
@@ -60,9 +107,43 @@ function draw() {
       if (entries[i].answer === entries[i].language) correct++;
     }
   }
-  fill(0);
+  fill(30, 45, 80);
   textAlign(LEFT);
-  text("score: " + correct + " / " + answered + " answered (" + entries.length + " apps)", 20, 300);
+  textStyle(BOLD);
+  textSize(16);
+  text("score: " + correct + " / " + answered + " answered (" + entries.length + " apps)", 20, 320);
+  textStyle(NORMAL);
+
+  // if you get 5 wrong, show the end screen
+  if (answered - correct >= 5) {
+    removeElements();
+    background(252, 232, 236);
+    fill(150, 30, 60);
+    textAlign(CENTER);
+    textStyle(BOLD);
+    textSize(40);
+    text("5 wrong answers!", width / 2, 120);
+    textStyle(NORMAL);
+    fill(30, 45, 80);
+    textSize(20);
+    text("Being bilingual can sometimes be hard and confusing. Refresh the page to try again.", width / 2 - 300, 180, 600);
+  }
+
+  // if you get them all correct, show the winning screen
+  if (correct == entries.length) {
+    removeElements();
+    background(232, 246, 236);
+    fill(30, 120, 70);
+    textAlign(CENTER);
+    textStyle(BOLD);
+    textSize(40);
+    text("You got them all right!", width / 2, 120);
+    textStyle(NORMAL);
+    fill(30, 45, 80);
+    textSize(20);
+    text("Now you understand the complexity of being bilingual. Refresh the page to play again.", width / 2 - 300, 180, 600);
+  }
+
 }
 
 
@@ -117,6 +198,11 @@ class AppEntry {
 
  //check to see what choice was made
   check(choice) {
+    // only one choice per app
+    if (this.answer !== "") {
+      return;
+    }
+
     this.answer = choice;
     if (choice === this.language) {
       this.feedback = "correct!";
@@ -127,20 +213,31 @@ class AppEntry {
 
   //display the entries in draw
   display() {
+    // style: white rounded card behind each app
+    noStroke();
+    fill(255);
+    rect(this.x - 45, 40, 90, 245, 14);
+
     image(this.logo, this.x - 30, 50, 60, 60);
 
-    fill(0);
+    fill(30, 45, 80);
+    textStyle(BOLD);
     text(this.name, this.x, 132);
+    textStyle(NORMAL);
 
     // show the result under the buttons
     if (this.feedback !== "") {
       if (this.answer === this.language) {
-        fill(0, 150, 0);
+        fill(40, 150, 90);
       } else {
-        fill(200, 0, 0);
+        fill(210, 60, 60);
       }
       text(this.feedback, this.x, 250);
+
+      // if the answer is correct, show the minutes spent
+      if (this.answer === this.language) {
+        text(this.minutes + " minutes", this.x, 268);
+      }
     }
   }
 }
-
